@@ -1,0 +1,273 @@
+/* RCL site — renders everything from window.RCL (data.js, exported from the Clipwarden bot) */
+(() => {
+const D = window.RCL;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const club = (id) => D.clubs[id] || { name: '?', crest: null };
+const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+const crest = (id, cls = '') => {
+  const c = club(id);
+  return c.crest ? `<img class="crest ${cls}" src="${c.crest}" alt="${esc(c.name)}" loading="lazy">`
+    : `<span class="crest crest-fallback ${cls}" style="background:${c.color || '#222'}">${initials(c.name)}</span>`;
+};
+const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const fmtDate = (t) => new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+document.querySelectorAll('.discord-link').forEach((a) => (a.href = D.invite));
+$('#updated').textContent = `Data updated ${new Date(D.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+
+// League fixtures (week > 0), cup games (week 0) are kept apart
+const league = D.fixtures.filter((f) => f.week > 0);
+const weeks = [...new Set(league.map((f) => f.week))].sort((a, b) => a - b);
+const now = Date.now() / 1000;
+
+/* ---------- pieces ---------- */
+function matchRow(f) {
+  let mid;
+  if (f.played) {
+    mid = `<div class="score">${f.hg} - ${f.ag}</div><span class="tag ${f.forfeit ? 'ff' : 'ft'}">${f.forfeit ? 'Forfeit' : f.pens ? 'FT · pens' : 'Full time'}</span>`;
+  } else if (f.time && f.time > now - 3 * 3600) {
+    mid = `<div class="time">${fmtTime(f.time)}</div><span class="tag up">${fmtDate(f.time)}</span>`;
+  } else {
+    mid = `<div class="score muted">vs</div><span class="tag np">Not played</span>`;
+  }
+  return `<div class="match rv">
+    <a class="t h" href="#/club/${f.home}">${esc(club(f.home).name)} ${crest(f.home)}</a>
+    <div class="mid">${mid}</div>
+    <a class="t" href="#/club/${f.away}">${crest(f.away)} ${esc(club(f.away).name)}</a></div>`;
+}
+function tableHTML(rows, compact) {
+  return `<div class="tbl-wrap rv"><table><thead><tr><th>#</th><th class="club">Club</th><th>P</th>${compact ? '' : '<th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th>'}<th>GD</th><th>Pts</th>${compact ? '' : '<th>Form</th>'}</tr></thead><tbody>${
+    rows.map((r, i) => {
+      const gd = r.gf - r.ga;
+      return `<tr class="${i === 0 ? 'champ' : i < 4 ? 'ucl' : ''}"><td class="pos">${i + 1}</td>
+      <td class="club"><a href="#/club/${r.id}">${crest(r.id)} ${esc(club(r.id).name)}</a></td><td>${r.p}</td>
+      ${compact ? '' : `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td>`}
+      <td>${gd > 0 ? '+' : ''}${gd}</td><td class="pts">${r.pts}</td>
+      ${compact ? '' : `<td><div class="form">${r.form.map((x) => `<i class="${x}">${x}</i>`).join('')}</div></td>`}</tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+const pageHead = (eyebrow, title, sub = '') => `<div class="ph"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
+
+/* ---------- pages ---------- */
+const pages = {
+  home() {
+    const upcoming = league.filter((f) => !f.played && f.time && f.time > now - 2 * 3600).sort((a, b) => a.time - b.time);
+    const next = upcoming[0];
+    const recent = league.filter((f) => f.played && !f.forfeit).sort((a, b) => b.week - a.week).slice(0, 5);
+    const crestIds = Object.keys(D.clubs).filter((id) => D.clubs[id].crest);
+    const strip = crestIds.map((id) => `<a href="#/club/${id}">${crest(id)}</a>`).join('');
+    return `
+    <section class="hero"><i class="beam l"></i><i class="beam r"></i>
+      <div class="hero-in">
+        <img class="hero-logo" src="logo.png" alt="RCL">
+        <span class="eyebrow">Season 1 · 2026</span>
+        <h1>Ragdoll <em>Champions</em><br>League</h1>
+        <p>The competitive Ragdoll football league on Roblox. Real clubs, real matchdays, real rivalries.</p>
+        <div class="ctas"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the Discord</a><a class="btn" href="#/table">View standings</a></div>
+        <div class="notice"><b>Season news:</b> the league ends on <b>Matchday ${D.finalMatchday}</b>. Every club must play its remaining games and report results.</div>
+      </div>
+    </section>
+    <div class="stats">
+      <div class="stat"><b data-count="${D.members}">0</b><span>Members</span></div>
+      <div class="stat"><b data-count="${Object.keys(D.clubs).length}">0</b><span>Clubs</span></div>
+      <div class="stat"><b data-count="${D.posted}">0</b><span>Matchdays</span></div>
+      <div class="stat"><b data-count="${league.filter((f) => f.played).length}">0</b><span>Matches played</span></div>
+    </div>
+    <div class="marquee"><div class="marquee-track">${strip}${strip}</div></div>
+    <section><div class="wrap grid g2">
+      ${next ? `<div class="card rv"><h3>Next match <a href="#/fixtures">All fixtures ›</a></h3>
+        <div class="next"><a class="side" href="#/club/${next.home}">${crest(next.home, 'lg')}${esc(club(next.home).name)}</a>
+        <div><div class="muted small">Matchday ${next.week}</div><div class="bebas" style="font-size:2rem">VS</div><div class="muted small">${fmtDate(next.time)} · ${fmtTime(next.time)}</div></div>
+        <a class="side" href="#/club/${next.away}">${crest(next.away, 'lg')}${esc(club(next.away).name)}</a></div>
+        <div class="countdown" data-t="${next.time}" style="margin-top:18px"></div></div>`
+        : `<div class="card rv"><h3>Next match</h3><p class="muted">No upcoming matches yet. Watch the Discord for the next matchday.</p></div>`}
+      <div class="card rv"><h3>Top of the table <a href="#/table">Full table ›</a></h3>${tableHTML(D.table.slice(0, 5), true)}</div>
+    </div></section>
+    <section style="padding-top:0"><div class="wrap grid g2">
+      <div class="card rv"><h3>Upcoming <a href="#/fixtures">Fixtures ›</a></h3><div class="matches">${upcoming.slice(0, 6).map(matchRow).join('') || '<p class="muted">Nothing scheduled.</p>'}</div></div>
+      <div class="card rv"><h3>Latest results <a href="#/fixtures/results">Results ›</a></h3><div class="matches">${recent.map(matchRow).join('')}</div></div>
+    </div></section>
+    <section style="padding-top:0"><div class="wrap"><div class="trophy rv"><div class="cup">🏆</div><span class="eyebrow">Champions League winners</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Beat Chelsea 15-12 in the final.</p><br><a class="btn" href="#/ucl">See the bracket</a></div></div></section>`;
+  },
+
+  table() {
+    return pageHead('Season 1', 'League <em>Table</em>', 'Updates from the official RCL bot after every match.') +
+      `<div class="wrap" style="padding-bottom:60px">${tableHTML(D.table)}<div class="legend"><span class="lg1">League leader</span><span class="lg2">Top 4</span><span>Forfeits count as 3-0.</span></div></div>`;
+  },
+
+  fixtures(arg) {
+    const cur = arg === 'results' ? 'results' : +(arg || D.posted);
+    const tabs = `<button data-w="results" class="${cur === 'results' ? 'on' : ''}">All results</button>` +
+      weeks.map((w) => `<button data-w="${w}" class="${w === cur ? 'on' : ''}">MD ${w}</button>`).join('');
+    let list;
+    if (cur === 'results') list = league.filter((f) => f.played).sort((a, b) => b.week - a.week || (b.time || 0) - (a.time || 0));
+    else list = league.filter((f) => f.week === cur).sort((a, b) => (a.time || 0) - (b.time || 0));
+    const day = cur !== 'results' && list.find((f) => f.time);
+    return pageHead('Matchdays', 'Fixtures &amp; <em>Results</em>', 'Kick-off times are shown in your local time.') +
+      `<div class="wrap" style="padding-bottom:60px"><div class="tabs" id="tabs">${tabs}</div>
+      <h2 class="bebas" style="font-size:2rem;margin-bottom:12px">${cur === 'results' ? 'All results' : `Matchday ${cur}`}${day ? ` <span class="muted small" style="font-family:Inter">· ${fmtDate(day.time)}</span>` : ''}</h2>
+      <div class="matches">${list.map(matchRow).join('') || '<p class="muted">No games.</p>'}</div></div>`;
+  },
+
+  clubs() {
+    const order = D.table.map((r) => r.id);
+    return pageHead('The league', 'The <em>Clubs</em>', `${Object.keys(D.clubs).length} clubs competing in Season 1.`) +
+      `<div class="wrap" style="padding-bottom:60px"><div class="clubs">${order.map((id) => {
+        const c = club(id), pos = order.indexOf(id) + 1;
+        return `<a class="card club-card rv" href="#/club/${id}">${crest(id)}<h4>${esc(c.name)}</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><span class="chip gold">#${pos}</span><span class="chip">${c.players} players</span></div>
+        <span class="muted small">${c.managers.length ? 'Manager: ' + esc(c.managers.join(', ')) : 'Manager wanted'}</span></a>`;
+      }).join('')}</div></div>`;
+  },
+
+  club(id) {
+    const c = D.clubs[id]; if (!c) return pages.clubs();
+    const r = D.table.find((x) => x.id === id), pos = D.table.indexOf(r) + 1;
+    const games = league.filter((f) => f.home === id || f.away === id).sort((a, b) => a.week - b.week);
+    return `<section><div class="wrap">
+      <a href="#/clubs" class="muted small">‹ All clubs</a>
+      <div class="club-hero rv" style="margin-top:20px">${crest(id, 'xl')}<div><span class="eyebrow">#${pos} in the league</span><h1>${esc(c.name)}</h1>
+      <p class="muted">${c.managers.length ? 'Manager: ' + esc(c.managers.join(', ')) : 'No manager yet'} · ${c.players} registered players</p></div></div>
+      <div class="kv rv"><div><b>${r.pts}</b><span>Points</span></div><div><b>${r.w}-${r.d}-${r.l}</b><span>W-D-L</span></div><div><b>${r.gf}</b><span>Goals for</span></div><div><b>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</b><span>Goal diff</span></div></div>
+      <h2 class="bebas" style="font-size:2.2rem;margin:40px 0 14px">Matches</h2>
+      <div class="matches">${games.map((f) => `<div class="muted small" style="margin:6px 0 -4px">Matchday ${f.week}</div>${matchRow(f)}`).join('')}</div>
+    </div></section>`;
+  },
+
+  ucl() {
+    const t = (a, as, b, bs) => `<div class="tie rv"><div class="${as > bs ? 'win' : ''}">${crest(a)} ${esc(club(a).name)}<b>${as}</b></div><div class="${bs > as ? 'win' : ''}">${crest(b)} ${esc(club(b).name)}<b>${bs}</b></div></div>`;
+    return pageHead('Cup', 'Champions <em>League</em>', 'The RCL knockout cup.') +
+      `<div class="wrap" style="padding-bottom:60px"><div class="bracket">
+        <div class="round"><h4>Quarter-final · 2 legs</h4>${t(LIV, 8, PSG, 5)}${t(LIV, 16, PSG, 6)}</div>
+        <div class="round"><h4>Semi-final</h4>${t(LIV, 19, VIL, 7)}</div>
+        <div class="round"><h4>Final</h4>${t(LIV, 15, CHE, 12)}</div>
+      </div><br><div class="trophy rv"><div class="cup">🏆</div><span class="eyebrow">Champions</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Unbeaten through the knockouts.</p></div></div>`;
+  },
+
+  rules() {
+    const sec = (title, list, open) => `<details class="acc rv"${open ? ' open' : ''}><summary>${title}</summary><ol>${list.map(([n, h, p]) => `<li><span class="n">${n}</span><div><b>${h}</b><p>${p}</p></div></li>`).join('')}</ol></details>`;
+    return pageHead('Read before playing', 'Server <em>Rules</em>', 'By being in the server you agree to these rules. Not knowing them is not an excuse.') +
+      `<div class="wrap" style="padding-bottom:60px;max-width:860px">
+      ${sec('General', [
+        [1, 'Be respectful', 'No bullying, harassment, threats or targeted insults. Banter is fine, being toxic isn’t.'],
+        [2, 'No hate or discrimination', 'No racism, slurs, homophobia or bigotry of any kind. Instant timeout.'],
+        [3, 'No NSFW', 'No sexual, gory or illegal content, including names, avatars and statuses.'],
+        [4, 'Respect privacy', 'Never share anyone’s personal info, photos or DMs without consent.'],
+        [5, 'No spam', 'No flooding, copy-paste walls, mass pings or repeated messages.'],
+        [6, 'No GIFs', 'GIFs are disabled server-wide and get auto-deleted.'],
+        [7, 'Soundboards', 'Spamming the soundboard = 10 minute timeout.'],
+        [8, 'No disruptive trolling', 'Don’t derail chats, bait arguments or start drama.'],
+        [9, 'Right channel, right topic', 'Keep things in the correct channels. English in public chats.'],
+        [10, 'No advertising', 'No server invites or self-promo without staff permission (DMs included).'],
+      ], true)}
+      ${sec('Safety &amp; Staff', [
+        [11, 'No malicious content', 'No malware, IP grabbers, scam or phishing links.'],
+        [12, 'Respect staff', 'Follow mod and admin instructions. Disagree? Open a ticket, don’t argue in chat.'],
+        [13, 'No ban or punishment evasion', 'Using alt accounts to dodge a timeout or ban = permanent ban.'],
+        [14, 'Report, don’t retaliate', 'Report rule breaks in support tickets.'],
+        [15, 'Follow Discord ToS', 'Discord’s Terms of Service apply everywhere in the server.'],
+      ])}
+      ${sec('League', [
+        [16, 'Registered players only', 'Only players on a club’s roster can play its official matches. Playing unregistered = match replayed or forfeited + sanction.'],
+        [17, 'Be on time', '15 minutes late = forfeit loss (0-3).'],
+        [18, 'Report results', 'Send the full-time screenshot in results right after the match.'],
+      ])}
+      <div class="card rv"><h3>Punishments</h3><p class="muted small" style="margin-bottom:14px">Depending on how serious and how often:</p>
+      <div class="ladder">${['Warning', 'Temporary timeout', 'Permanent timeout', 'Kick', 'Temporary ban', 'Permanent ban'].map((p, i, a) => `<span style="background:hsla(${45 - i * 9},90%,50%,.${12 + i * 3});color:hsl(${45 - i * 9},95%,70%)">${p}</span>${i < a.length - 1 ? '<i>›</i>' : ''}`).join('')}</div></div></div>`;
+  },
+
+  join() {
+    const faq = [
+      ['How do matches work?', 'Matches are played in Roblox Ragdoll football. Each matchday gets set kick-off times, a match channel for both clubs, and results are posted by staff.'],
+      ['What is a forfeit?', 'If a club doesn’t show up, or is 15+ minutes late, it loses 0-3. If neither club shows, the game is left unplayed.'],
+      ['How do I join a club?', 'Join the Discord and talk to a club manager, or ask in the server. Managers send offers through the bot.'],
+      ['Can I become a manager?', 'Some clubs are looking for managers. Open a ticket in the Discord and staff will help you.'],
+      ['How are results reported?', 'Post the full-time screenshot in the results channel right after the match.'],
+    ];
+    return pageHead('Get involved', 'How to <em>Join</em>') +
+      `<div class="wrap" style="padding-bottom:60px">
+      <div class="steps">${[['Join the Discord', 'Everything in RCL happens in our server.'], ['Read the rules', 'Know them before your first match.'], ['Sign with a club', 'Get signed by a manager, or apply to manage one.'], ['Play your matchdays', 'Show up on time and post your results.']].map(([h, p]) => `<div class="card step rv"><h4>${h}</h4><p>${p}</p></div>`).join('')}</div>
+      <div style="text-align:center;margin:40px 0"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the RCL Discord</a></div>
+      <div style="max-width:860px;margin:0 auto">${faq.map(([q, a]) => `<details class="acc rv"><summary style="font-size:1.4rem">${q}</summary><p style="padding:0 22px 20px;color:#a9a9b6">${a}</p></details>`).join('')}</div></div>`;
+  },
+};
+const idByName = (n) => Object.keys(D.clubs).find((id) => D.clubs[id].name === n);
+const LIV = idByName('Liverpool'), CHE = idByName('Chelsea'), VIL = idByName('Aston Villa'), PSG = idByName('Paris Saint Germain');
+
+/* ---------- router ---------- */
+function route() {
+  const [, page = '', arg] = location.hash.split('/');
+  const fn = pages[page || 'home'] || pages.home;
+  $('#app').innerHTML = fn(arg);
+  document.querySelectorAll('#links a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#/${page}` || (!page && a.getAttribute('href') === '#/')));
+  $('#links').classList.remove('open');
+  window.scrollTo(0, 0);
+  const tabs = $('#tabs');
+  if (tabs) { tabs.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); tabs.onclick = (e) => { const w = e.target.dataset.w; if (w) location.hash = `#/fixtures/${w}`; }; }
+  reveal(); counters(); countdown();
+}
+window.addEventListener('hashchange', route);
+$('#burger').onclick = () => $('#links').classList.toggle('open');
+
+/* ---------- effects ---------- */
+let io;
+function reveal() {
+  io?.disconnect();
+  io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.rv').forEach((el) => io.observe(el));
+}
+function counters() {
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const end = +el.dataset.count, t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / 1600); el.innerHTML = Math.round(end * (1 - Math.pow(1 - k, 3))) + (k === 1 && el.parentNode.textContent.includes('Members') ? '<i>+</i>' : ''); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+let cdTimer;
+function countdown() {
+  clearInterval(cdTimer);
+  const el = $('.countdown'); if (!el) return;
+  const tick = () => {
+    let s = Math.max(0, el.dataset.t - Date.now() / 1000);
+    if (s === 0) { el.innerHTML = '<div style="padding:10px 18px"><b>LIVE</b><small>Kick-off</small></div>'; return; }
+    const u = [['Days', 86400], ['Hrs', 3600], ['Min', 60], ['Sec', 1]].map(([l, n]) => { const v = Math.floor(s / n); s -= v * n; return `<div><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`; });
+    el.innerHTML = u.join('');
+  };
+  tick(); cdTimer = setInterval(tick, 1000);
+}
+
+/* ---------- intro ---------- */
+function intro() {
+  const box = $('#intro');
+  if (sessionStorage.getItem('rcl-intro')) { box.classList.add('gone'); return; }
+  document.body.classList.add('locked');
+  requestAnimationFrame(() => box.classList.add('on'));
+  // sparks
+  const cv = $('#sparks'), cx = cv.getContext('2d'); let W, H, parts = [], run = true;
+  const size = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 90; i++) parts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2 + .5, v: Math.random() * .0015 + .0004, a: Math.random() });
+  (function draw() {
+    if (!run) return; cx.clearRect(0, 0, W, H);
+    for (const p of parts) { p.y -= p.v; p.a += .02; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+      cx.globalAlpha = .35 + Math.sin(p.a) * .3; cx.fillStyle = '#ffcc4d'; cx.beginPath(); cx.arc(p.x * W, p.y * H, p.r * devicePixelRatio, 0, 7); cx.fill(); }
+    requestAnimationFrame(draw);
+  })();
+  // typing title
+  const text = 'RAGDOLL CHAMPIONS LEAGUE', title = $('#introTitle'); let i = 0;
+  setTimeout(function type() { title.innerHTML = esc(text.slice(0, ++i)) + '<span class="cur"></span>'; if (i < text.length) setTimeout(type, 55); else $('#enterBtn').classList.add('show'); }, 2300);
+  const leave = () => {
+    sessionStorage.setItem('rcl-intro', '1');
+    try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d = b.getChannelData(0);
+      for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 2) * .35;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(400, 0); f.frequency.exponentialRampToValueAtTime(3000, ac.currentTime + .5);
+      n.buffer = b; n.connect(f).connect(ac.destination); n.start(); } catch {}
+    box.classList.add('leave'); document.body.classList.remove('locked');
+    setTimeout(() => { run = false; box.classList.add('gone'); }, 1300);
+  };
+  $('#enterBtn').onclick = leave; $('#skipBtn').onclick = leave;
+  addEventListener('keydown', (e) => { if (!box.classList.contains('gone') && (e.key === 'Enter' || e.key === 'Escape')) leave(); });
+}
+
+route(); intro();
+})();

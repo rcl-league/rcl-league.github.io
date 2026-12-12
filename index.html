@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCL · Ragdoll Champions League</title>
+<meta name="description" content="Ragdoll Champions League: the competitive Roblox Ragdoll football league. Standings, fixtures, results, clubs and rules.">
+<meta property="og:title" content="Ragdoll Champions League">
+<meta property="og:description" content="Standings, fixtures, results and clubs of the RCL.">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Intro -->
+<div id="intro" aria-hidden="false">
+  <div class="lights"><span></span><span></span><span></span><span></span></div>
+  <canvas id="sparks"></canvas>
+  <div class="intro-core">
+    <div class="intro-logo"><img src="logo.png" alt="RCL logo"><i class="sweep"></i></div>
+    <h1 class="intro-title" id="introTitle"></h1>
+    <button id="enterBtn" class="enter">CLICK TO ENTER</button>
+  </div>
+  <button id="skipBtn" class="skip">Skip ›</button>
+  <div class="shutter top"></div><div class="shutter bottom"></div>
+</div>
+
+<header class="nav" id="nav">
+  <a href="#/" class="brand"><img src="logo.png" alt=""><span><b>RCL</b><small>Ragdoll Champions League</small></span></a>
+  <nav id="links">
+    <a href="#/">Home</a><a href="#/table">Standings</a><a href="#/fixtures">Fixtures</a><a href="#/clubs">Clubs</a><a href="#/ucl">Champions League</a><a href="#/rules">Rules</a><a href="#/join">Join</a>
+  </nav>
+  <a class="btn gold small discord-link" target="_blank" rel="noopener">Discord</a>
+  <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+</header>
+
+<main id="app"></main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div class="brand"><img src="logo.png" alt=""><span><b>RCL</b><small>Ragdoll Champions League © 2026</small></span></div>
+    <div class="foot-links"><a href="#/table">Standings</a><a href="#/fixtures">Fixtures</a><a href="#/clubs">Clubs</a><a href="#/rules">Rules</a><a class="discord-link" target="_blank" rel="noopener">Discord</a></div>
+    <p class="muted small" id="updated"></p>
+    <p class="muted small">Fan-made Roblox league. Not affiliated with Roblox or any real football club.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
