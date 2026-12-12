@@ -28,7 +28,7 @@ function matchRow(f) {
   } else if (f.time && f.time > now - 3 * 3600) {
     mid = `<div class="time">${fmtTime(f.time)}</div><span class="tag up">${fmtDate(f.time)}</span>`;
   } else {
-    mid = `<div class="score muted">vs</div><span class="tag np">Not played</span>`;
+    mid = `<div class="score muted">vs</div><span class="tag np">${f.time && f.time < now ? 'Awaiting result' : 'TBC'}</span>`;
   }
   return `<div class="match rv">
     <a class="t h" href="#/club/${f.home}">${esc(club(f.home).name)} ${crest(f.home)}</a>
@@ -39,7 +39,7 @@ function tableHTML(rows, compact) {
   return `<div class="tbl-wrap rv"><table><thead><tr><th>#</th><th class="club">Club</th><th>P</th>${compact ? '' : '<th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th>'}<th>GD</th><th>Pts</th>${compact ? '' : '<th>Form</th>'}</tr></thead><tbody>${
     rows.map((r, i) => {
       const gd = r.gf - r.ga;
-      return `<tr class="${i === 0 ? 'champ' : i < 4 ? 'ucl' : ''}"><td class="pos">${i + 1}</td>
+      return `<tr class="${i === 0 ? 'champ' : i < 4 ? 'ucl' : ''}${r.p ? '' : ' idle'}"><td class="pos">${i + 1}</td>
       <td class="club"><a href="#/club/${r.id}">${crest(r.id)} ${esc(club(r.id).name)}</a></td><td>${r.p}</td>
       ${compact ? '' : `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td>`}
       <td>${gd > 0 ? '+' : ''}${gd}</td><td class="pts">${r.pts}</td>
@@ -73,6 +73,7 @@ const pages = {
       <div class="stat"><b data-count="${D.posted}">0</b><span>Matchdays</span></div>
       <div class="stat"><b data-count="${league.filter((f) => f.played).length}">0</b><span>Matches played</span></div>
     </div>
+    ${decider()}
     <div class="marquee"><div class="marquee-track">${strip}${strip}</div></div>
     <section><div class="wrap grid g2">
       ${next ? `<div class="card rv"><h3>Next match <a href="#/fixtures">All fixtures ›</a></h3>
@@ -96,7 +97,7 @@ const pages = {
   },
 
   fixtures(arg) {
-    const cur = arg === 'results' ? 'results' : +(arg || D.posted);
+    const cur = arg === 'results' ? 'results' : +(arg || Math.max(...weeks.filter((w) => w <= (D.finalMatchday || 99))));
     const tabs = `<button data-w="results" class="${cur === 'results' ? 'on' : ''}">All results</button>` +
       weeks.map((w) => `<button data-w="${w}" class="${w === cur ? 'on' : ''}">MD ${w}</button>`).join('');
     let list;
@@ -223,16 +224,27 @@ function counters() {
     requestAnimationFrame(step);
   });
 }
+function decider() {
+  const [a1, b1] = D.table, fin = D.finalMatchday;
+  const f = a1 && b1 && league.find((x) => x.week === fin && !x.played && [x.home, x.away].includes(a1.id) && [x.home, x.away].includes(b1.id));
+  if (!f) return '';
+  const pts = (id) => D.table.find((r) => r.id === id);
+  const side = (id) => { const r = pts(id); return `<a class="dside" href="#/club/${id}">${crest(id, 'xl')}<b>${esc(club(id).name)}</b><span>${D.table.indexOf(r) + 1 === 1 ? '1st' : '2nd'} · ${r.pts} pts</span></a>`; };
+  return `<section class="decider rv"><div class="wrap"><span class="eyebrow">Matchday ${fin} · Final day</span><h2>Title <em>Decider</em></h2>
+    <p class="muted">1st vs 2nd on the last day of the season. Winner takes the league.</p>
+    <div class="dgrid">${side(f.home)}<div class="dmid"><div class="bebas dvs">VS</div><div class="muted small">${fmtDate(f.time)} · ${fmtTime(f.time)}</div></div>${side(f.away)}</div>
+    <div class="countdown" data-t="${f.time}"></div></div></section>`;
+}
 let cdTimer;
 function countdown() {
   clearInterval(cdTimer);
-  const el = $('.countdown'); if (!el) return;
-  const tick = () => {
+  const els = [...document.querySelectorAll('.countdown')]; if (!els.length) return;
+  const tick = () => els.forEach((el) => {
     let s = Math.max(0, el.dataset.t - Date.now() / 1000);
     if (s === 0) { el.innerHTML = '<div style="padding:10px 18px"><b>LIVE</b><small>Kick-off</small></div>'; return; }
     const u = [['Days', 86400], ['Hrs', 3600], ['Min', 60], ['Sec', 1]].map(([l, n]) => { const v = Math.floor(s / n); s -= v * n; return `<div><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`; });
     el.innerHTML = u.join('');
-  };
+  });
   tick(); cdTimer = setInterval(tick, 1000);
 }
 
