@@ -257,20 +257,7 @@ function intro() {
   if (sessionStorage.getItem('rcl-intro')) { box.classList.add('gone'); return; }
   document.body.classList.add('locked');
   requestAnimationFrame(() => box.classList.add('on'));
-  // sparks
-  const cv = $('#sparks'), cx = cv.getContext('2d'); let W, H, parts = [], run = true;
-  const size = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
-  size(); addEventListener('resize', size);
-  for (let i = 0; i < 90; i++) parts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2 + .5, v: Math.random() * .0015 + .0004, a: Math.random() });
-  (function draw() {
-    if (!run) return; cx.clearRect(0, 0, W, H);
-    for (const p of parts) { p.y -= p.v; p.a += .02; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
-      cx.globalAlpha = .35 + Math.sin(p.a) * .3; cx.fillStyle = '#ffcc4d'; cx.beginPath(); cx.arc(p.x * W, p.y * H, p.r * devicePixelRatio, 0, 7); cx.fill(); }
-    requestAnimationFrame(draw);
-  })();
-  // typing title
-  const text = 'RAGDOLL CHAMPIONS LEAGUE', title = $('#introTitle'); let i = 0;
-  setTimeout(function type() { title.innerHTML = esc(text.slice(0, ++i)) + '<span class="cur"></span>'; if (i < text.length) setTimeout(type, 55); else $('#enterBtn').classList.add('show'); }, 2300);
+  setTimeout(() => $('#enterBtn').classList.add('show'), 1900);
   const leave = () => {
     sessionStorage.setItem('rcl-intro', '1');
     try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d = b.getChannelData(0);
@@ -278,7 +265,7 @@ function intro() {
       const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(400, 0); f.frequency.exponentialRampToValueAtTime(3000, ac.currentTime + .5);
       n.buffer = b; n.connect(f).connect(ac.destination); n.start(); } catch {}
     box.classList.add('leave'); document.body.classList.remove('locked');
-    setTimeout(() => { run = false; box.classList.add('gone'); }, 1300);
+    setTimeout(() => box.classList.add('gone'), 950);
   };
   $('#enterBtn').onclick = leave; $('#skipBtn').onclick = leave;
   addEventListener('keydown', (e) => { if (!box.classList.contains('gone') && (e.key === 'Enter' || e.key === 'Escape')) leave(); });
