@@ -100,7 +100,8 @@ const pages = {
   },
 
   fixtures(arg) {
-    const cur = arg === 'results' ? 'results' : +(arg || Math.max(...weeks.filter((w) => w <= (D.finalMatchday || 99))));
+    const def = Math.max(0, ...weeks.filter((w) => w <= (D.finalMatchday || 99)));
+    const cur = arg === 'results' ? 'results' : (weeks.includes(+arg) ? +arg : def);
     const tabs = `<button data-w="results" class="${cur === 'results' ? 'on' : ''}">All results</button>` +
       weeks.map((w) => `<button data-w="${w}" class="${w === cur ? 'on' : ''}">MD ${w}</button>`).join('');
     let list;
@@ -126,7 +127,7 @@ const pages = {
 
   club(id) {
     const c = D.clubs[id]; if (!c) return pages.clubs();
-    const r = D.table.find((x) => x.id === id), pos = D.table.indexOf(r) + 1;
+    const r = D.table.find((x) => x.id === id) || { pts: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }, pos = D.table.indexOf(r) + 1 || '–';
     const games = league.filter((f) => f.home === id || f.away === id).sort((a, b) => a.week - b.week);
     return `<section><div class="wrap">
       <a href="#/clubs" class="muted small">‹ All clubs</a>
@@ -145,7 +146,7 @@ const pages = {
         <div class="round"><h4>Quarter-final · 2 legs</h4>${t(LIV, 8, PSG, 5)}${t(LIV, 16, PSG, 6)}</div>
         <div class="round"><h4>Semi-final</h4>${t(LIV, 19, VIL, 7)}</div>
         <div class="round"><h4>Final</h4>${t(LIV, 15, CHE, 12)}</div>
-      </div><br><div class="trophy rv"><div class="cup">🏆</div><span class="eyebrow">Champions</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Unbeaten through the knockouts.</p></div></div>`;
+      </div><br><div class="trophy rv"><span class="eyebrow">Champions</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Unbeaten through the knockouts.</p></div></div>`;
   },
 
   rules() {
@@ -244,7 +245,7 @@ function countdown() {
   const els = [...document.querySelectorAll('.countdown')]; if (!els.length) return;
   const tick = () => els.forEach((el) => {
     let s = Math.max(0, el.dataset.t - Date.now() / 1000);
-    if (s === 0) { el.innerHTML = '<div style="padding:10px 18px"><b>LIVE</b><small>Kick-off</small></div>'; return; }
+    if (s === 0) { const late = Date.now() / 1000 - el.dataset.t; el.innerHTML = late < 3 * 3600 ? '<div style="padding:10px 18px"><b>LIVE</b><small>Kicked off</small></div>' : '<div style="padding:10px 18px"><b>FT</b><small>Awaiting result</small></div>'; return; }
     const u = [['Days', 86400], ['Hrs', 3600], ['Min', 60], ['Sec', 1]].map(([l, n]) => { const v = Math.floor(s / n); s -= v * n; return `<div><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`; });
     el.innerHTML = u.join('');
   });
@@ -258,7 +259,9 @@ function intro() {
   document.body.classList.add('locked');
   requestAnimationFrame(() => box.classList.add('on'));
   setTimeout(() => $('#enterBtn').classList.add('show'), 1900);
+  let left = false;
   const leave = () => {
+    if (left) return; left = true;
     sessionStorage.setItem('rcl-intro', '1');
     try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d = b.getChannelData(0);
       for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 2) * .35;
