@@ -21,7 +21,7 @@ const weeks = [...new Set(league.map((f) => f.week))].sort((a, b) => a - b);
 const now = Date.now() / 1000;
 
 /* ---------- pieces ---------- */
-function matchRow(f) {
+function matchRow(f, wk) {
   let mid;
   if (f.played) {
     mid = `<div class="score">${f.hg} - ${f.ag}</div><span class="tag ${f.forfeit ? 'ff' : 'ft'}">${f.forfeit ? 'Forfeit' : f.pens ? 'FT · pens' : 'Full time'}</span>`;
@@ -32,7 +32,7 @@ function matchRow(f) {
   }
   return `<div class="match rv">
     <a class="t h" href="#/club/${f.home}">${esc(club(f.home).name)} ${crest(f.home)}</a>
-    <div class="mid">${mid}</div>
+    <div class="mid">${wk ? `<span class="wk">MD ${f.week}</span>` : ''}${mid}</div>
     <a class="t" href="#/club/${f.away}">${crest(f.away)} ${esc(club(f.away).name)}</a></div>`;
 }
 function tableHTML(rows, compact) {
@@ -134,7 +134,7 @@ const pages = {
       <p class="muted">${c.managers.length ? 'Manager: ' + esc(c.managers.join(', ')) : 'No manager yet'} · ${c.players} registered players</p></div></div>
       <div class="kv rv"><div><b>${r.pts}</b><span>Points</span></div><div><b>${r.w}-${r.d}-${r.l}</b><span>W-D-L</span></div><div><b>${r.gf}</b><span>Goals for</span></div><div><b>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</b><span>Goal diff</span></div></div>
       <h2 class="bebas" style="font-size:2.2rem;margin:40px 0 14px">Matches</h2>
-      <div class="matches">${games.map((f) => `<div class="muted small" style="margin:6px 0 -4px">Matchday ${f.week}</div>${matchRow(f)}`).join('')}</div>
+      <div class="matches">${games.map((f) => matchRow(f, true)).join('')}</div>
     </div></section>`;
   },
 

@@ -236,3 +236,17 @@ tr.idle td{opacity:.38}
 .board-row{grid-template-columns:24px 1fr auto 44px}
 .nav nav a{padding:0 12px}
 @media(max-width:1100px){.brand small{display:none}}
+
+/* image placement */
+.crest{object-fit:contain;object-position:center;display:block}
+td.club a .crest,.board-row .crest,.match .crest,.tie .crest{width:26px;height:26px}
+.club-card{align-items:center;text-align:center;justify-content:flex-start}
+.club-card .crest{width:84px;height:84px;margin:4px auto 8px}
+.club-card>div{justify-content:center}
+.club-hero .crest{width:120px;height:120px;padding:10px;border:1px solid var(--line);background:var(--card)}
+.next .side .crest{width:64px;height:64px}
+.dside .crest{width:76px;height:76px;flex:none}
+.trophy h2 .crest{width:64px;height:64px}
+.marquee img{display:block}
+.match .t{min-width:0}.match .t span,.match .t{overflow-wrap:anywhere}
+.match .wk{display:block;font-size:.58rem;font-weight:800;letter-spacing:.14em;color:var(--mut);margin-bottom:3px}
