@@ -46,7 +46,7 @@ function tableHTML(rows, compact) {
       ${compact ? '' : `<td><div class="form">${r.form.map((x) => `<i class="${x}">${x}</i>`).join('')}</div></td>`}</tr>`;
     }).join('')}</tbody></table></div>`;
 }
-const pageHead = (eyebrow, title, sub = '') => `<div class="ph"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
+const pageHead = (eyebrow, title, sub = '') => `<div class="ph"><div class="wrap"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 
 /* ---------- pages ---------- */
 const pages = {
@@ -57,16 +57,19 @@ const pages = {
     const crestIds = Object.keys(D.clubs).filter((id) => D.clubs[id].crest);
     const strip = crestIds.map((id) => `<a href="#/club/${id}">${crest(id)}</a>`).join('');
     return `
-    <section class="hero"><i class="beam l"></i><i class="beam r"></i>
+    <section class="hero"><div class="wrap hero-grid">
       <div class="hero-in">
-        <img class="hero-logo" src="logo.png" alt="RCL">
         <span class="eyebrow">Season 1 · 2026</span>
-        <h1>Ragdoll <em>Champions</em><br>League</h1>
+        <h1>Ragdoll<br><em>Champions</em><br>League</h1>
         <p>The competitive Ragdoll football league on Roblox. Real clubs, real matchdays, real rivalries.</p>
-        <div class="ctas"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the Discord</a><a class="btn" href="#/table">View standings</a></div>
-        <div class="notice"><b>Season news:</b> the league ends on <b>Matchday ${D.finalMatchday}</b>. Every club must play its remaining games and report results.</div>
+        <div class="ctas"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the Discord</a><a class="btn" href="#/table">Standings</a></div>
+        <div class="notice"><b>Final day:</b> the season ends on Matchday ${D.finalMatchday}. Every club must play its remaining games.</div>
       </div>
-    </section>
+      <div class="board"><div class="board-h"><span>Title race</span><span>Pts</span></div>
+        ${D.table.slice(0, 4).map((r, i) => `<a class="board-row" href="#/club/${r.id}"><span class="n">${i + 1}</span><span style="display:flex;gap:10px;align-items:center">${crest(r.id)}${esc(club(r.id).name)}</span><span class="p">${r.p} P</span><span class="pts">${r.pts}</span></a>`).join('')}
+        ${next ? `<div class="board-foot">Next: <b>${esc(club(next.home).name)} v ${esc(club(next.away).name)}</b> · ${fmtDate(next.time)} ${fmtTime(next.time)}</div>` : ''}
+      </div>
+    </div></section>
     <div class="stats">
       <div class="stat"><b data-count="${D.members}">0</b><span>Members</span></div>
       <div class="stat"><b data-count="${Object.keys(D.clubs).length}">0</b><span>Clubs</span></div>
@@ -88,7 +91,7 @@ const pages = {
       <div class="card rv"><h3>Upcoming <a href="#/fixtures">Fixtures ›</a></h3><div class="matches">${upcoming.slice(0, 6).map(matchRow).join('') || '<p class="muted">Nothing scheduled.</p>'}</div></div>
       <div class="card rv"><h3>Latest results <a href="#/fixtures/results">Results ›</a></h3><div class="matches">${recent.map(matchRow).join('')}</div></div>
     </div></section>
-    <section style="padding-top:0"><div class="wrap"><div class="trophy rv"><div class="cup">🏆</div><span class="eyebrow">Champions League winners</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Beat Chelsea 15-12 in the final.</p><br><a class="btn" href="#/ucl">See the bracket</a></div></div></section>`;
+    <section style="padding-top:0"><div class="wrap"><div class="trophy rv"><span class="eyebrow">Champions League winners</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Beat Chelsea 15-12 in the final.</p><br><a class="btn" href="#/ucl">See the bracket</a></div></div></section>`;
   },
 
   table() {
@@ -106,7 +109,7 @@ const pages = {
     const day = cur !== 'results' && list.find((f) => f.time);
     return pageHead('Matchdays', 'Fixtures &amp; <em>Results</em>', 'Kick-off times are shown in your local time.') +
       `<div class="wrap" style="padding-bottom:60px"><div class="tabs" id="tabs">${tabs}</div>
-      <h2 class="bebas" style="font-size:2rem;margin-bottom:12px">${cur === 'results' ? 'All results' : `Matchday ${cur}`}${day ? ` <span class="muted small" style="font-family:Inter">· ${fmtDate(day.time)}</span>` : ''}</h2>
+      <h2 class="bebas" style="font-size:2rem;margin-bottom:12px">${cur === 'results' ? 'All results' : `Matchday ${cur}`}${day ? ` <span class="muted small" style="font-family:Archivo;font-stretch:100%;text-transform:none;font-weight:500">· ${fmtDate(day.time)}</span>` : ''}</h2>
       <div class="matches">${list.map(matchRow).join('') || '<p class="muted">No games.</p>'}</div></div>`;
   },
 
@@ -229,7 +232,7 @@ function decider() {
   const f = a1 && b1 && league.find((x) => x.week === fin && !x.played && [x.home, x.away].includes(a1.id) && [x.home, x.away].includes(b1.id));
   if (!f) return '';
   const pts = (id) => D.table.find((r) => r.id === id);
-  const side = (id) => { const r = pts(id); return `<a class="dside" href="#/club/${id}">${crest(id, 'xl')}<b>${esc(club(id).name)}</b><span>${D.table.indexOf(r) + 1 === 1 ? '1st' : '2nd'} · ${r.pts} pts</span></a>`; };
+  const side = (id) => { const r = pts(id); return `<a class="dside" href="#/club/${id}">${crest(id, 'xl')}<div><b>${esc(club(id).name)}</b><span>${D.table.indexOf(r) + 1 === 1 ? '1st' : '2nd'} · ${r.pts} pts</span></div></a>`; };
   return `<section class="decider rv"><div class="wrap"><span class="eyebrow">Matchday ${fin} · Final day</span><h2>Title <em>Decider</em></h2>
     <p class="muted">1st vs 2nd on the last day of the season. Winner takes the league.</p>
     <div class="dgrid">${side(f.home)}<div class="dmid"><div class="bebas dvs">VS</div><div class="muted small">${fmtDate(f.time)} · ${fmtTime(f.time)}</div></div>${side(f.away)}</div>
