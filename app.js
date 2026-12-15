@@ -46,6 +46,9 @@ function tableHTML(rows, compact) {
       ${compact ? '' : `<td><div class="form">${r.form.map((x) => `<i class="${x}">${x}</i>`).join('')}</div></td>`}</tr>`;
     }).join('')}</tbody></table></div>`;
 }
+const divOf = (id) => +(Object.keys(D.divisions || {}).find((d) => D.divisions[d].some((r) => r.id === id)) || 0);
+const divName = (d) => `<div class="divbar d${d}"><b>Division ${d}</b><span>${d === '1' ? 'Top flight' : d === '2' ? 'Second tier' : 'Third tier'}</span></div>`;
+const divCards = () => Object.entries(D.divisions).map(([d, rows]) => `<div class="rv">${divName(d)}<div class="divlist">${rows.map((r) => `<a href="#/club/${r.id}">${crest(r.id)}<span>${esc(club(r.id).name)}</span><em>${r.p ? r.pts + ' pts' : ''}</em></a>`).join('')}</div></div>`).join('');
 const pageHead = (eyebrow, title, sub = '') => `<div class="ph"><div class="wrap"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 
 /* ---------- pages ---------- */
@@ -78,14 +81,15 @@ const pages = {
     </div>
     ${decider()}
     <div class="marquee"><div class="marquee-track">${strip}${strip}</div></div>
+    ${D.divisions ? `<section style="padding-bottom:0"><div class="wrap"><h2 class="sec-title bebas">Season 2 <em>Divisions</em></h2><div class="grid g3">${divCards()}</div></div></section>` : ''}
     <section><div class="wrap grid g2">
       ${next ? `<div class="card rv"><h3>Next match <a href="#/fixtures">All fixtures ›</a></h3>
         <div class="next"><a class="side" href="#/club/${next.home}">${crest(next.home, 'lg')}${esc(club(next.home).name)}</a>
         <div><div class="muted small">Matchday ${next.week}</div><div class="bebas" style="font-size:2rem">VS</div><div class="muted small">${fmtDate(next.time)} · ${fmtTime(next.time)}</div></div>
         <a class="side" href="#/club/${next.away}">${crest(next.away, 'lg')}${esc(club(next.away).name)}</a></div>
         <div class="countdown" data-t="${next.time}" style="margin-top:18px"></div></div>`
-        : `<div class="card rv"><h3>Next match</h3><p class="muted">${D.champion ? 'Season 1 is finished. Next season starts with 3 divisions.' : 'No upcoming matches yet. Watch the Discord for the next matchday.'}</p></div>`}
-      <div class="card rv"><h3>Top of the table <a href="#/table">Full table ›</a></h3>${tableHTML(D.table.slice(0, 5), true)}</div>
+        : `<div class="card rv"><h3>Next match</h3><p class="muted">${D.champion ? 'Season 1 is finished. Season 2 start date coming soon.' : 'No upcoming matches yet. Watch the Discord for the next matchday.'}</p></div>`}
+      <div class="card rv"><h3>${D.champion ? 'Season 1 final table' : 'Top of the table'} <a href="#/table/season1">Full table ›</a></h3>${tableHTML(D.table.slice(0, 5), true)}</div>
     </div></section>
     <section style="padding-top:0"><div class="wrap grid g2">
       <div class="card rv"><h3>Upcoming <a href="#/fixtures">Fixtures ›</a></h3><div class="matches">${upcoming.slice(0, 6).map(matchRow).join('') || '<p class="muted">Nothing scheduled.</p>'}</div></div>
@@ -94,15 +98,32 @@ const pages = {
     <section style="padding-top:0"><div class="wrap"><div class="trophy rv"><span class="eyebrow">Champions League winners</span><h2>${crest(LIV, 'lg')} Liverpool</h2><p class="muted">Beat Chelsea 15-12 in the final.</p><br><a class="btn" href="#/ucl">See the bracket</a></div></div></section>`;
   },
 
-  table() {
+  table(arg) {
+    if (D.divisions && arg !== 'season1') {
+      const up = (D.fixtures2 || []).filter((f) => !f.played && f.time).sort((a, b) => a.time - b.time);
+      return pageHead('Season 2', 'The <em>Divisions</em>', 'Three divisions. Division 1 is the highest.') +
+        `<div class="wrap" style="padding-bottom:60px"><div class="tabs"><button class="on">Season 2</button><button onclick="location.hash='#/table/season1'">Season 1 final table</button></div>${Object.entries(D.divisions).map(([d, rows]) => `<div style="margin-bottom:36px">${divName(d)}${tableHTML(rows).replace('<tr class="champ', '<tr class="').replace(/class="ucl/g, 'class="')}</div>`).join('')}${up.length ? `<div class="matches">${up.slice(0, 12).map((f) => matchRow(f, true)).join('')}</div>` : '<p class="muted">Season 2 start date coming soon.</p>'}</div>`;
+    }
     return pageHead('Season 1', 'League <em>Table</em>', 'Updates from the official RCL bot after every match.') +
-      `<div class="wrap" style="padding-bottom:60px">${tableHTML(D.table)}<div class="legend"><span class="lg1">League leader</span><span class="lg2">Top 4</span><span>Forfeits count as 3-0.</span></div></div>`;
+      `<div class="wrap" style="padding-bottom:60px">${D.divisions ? `<div class="tabs"><button onclick="location.hash='#/table'">Season 2</button><button class="on">Season 1 final table</button></div>` : ''}${tableHTML(D.table)}<div class="legend"><span class="lg1">${D.champion ? 'Champions' : 'League leader'}</span><span class="lg2">Top 4</span><span>Forfeits count as 3-0.</span></div></div>`;
   },
 
   fixtures(arg) {
+    const F2 = D.fixtures2 || [], w2 = [...new Set(F2.map((f) => f.week))].sort((a, b) => a - b);
+    if (w2.length && (!arg || /^s2-/.test(arg))) {
+      const next = F2.filter((f) => !f.played).map((f) => f.week).sort((a, b) => a - b)[0] || w2.at(-1);
+      const c = w2.includes(+(arg || '').slice(3)) ? +arg.slice(3) : next;
+      return pageHead('Season 2', 'Fixtures &amp; <em>Results</em>', F2.some((f) => f.time) ? 'Kick-off times are shown in your local time.' : 'Match dates and kick-off times are coming soon.') +
+        `<div class="wrap" style="padding-bottom:60px"><div class="tabs" id="tabs">${w2.map((w) => `<button data-w="s2-${w}" class="${w === c ? 'on' : ''}">MD ${w}</button>`).join('')}<button data-w="results">Season 1</button></div>
+        <h2 class="bebas" style="font-size:2rem;margin-bottom:12px">Matchday ${c}</h2>${[1, 2, 3].map((d) => {
+          const l = F2.filter((f) => f.week === c && f.div === d); if (!l.length) return '';
+          const off = D.divisions[d].map((r) => r.id).filter((id) => !l.some((f) => f.home === id || f.away === id));
+          return `<div style="margin-bottom:28px">${divName(String(d))}<div class="matches" style="margin-top:10px">${l.map((f) => matchRow(f)).join('')}</div>${off.length ? `<p class="muted small" style="margin-top:8px">No game this matchday: ${off.map((id) => esc(club(id).name)).join(', ')}</p>` : ''}</div>`;
+        }).join('')}</div>`;
+    }
     const def = Math.max(0, ...weeks.filter((w) => w <= (D.finalMatchday || 99)));
     const cur = arg === 'results' ? 'results' : (weeks.includes(+arg) ? +arg : def);
-    const tabs = `<button data-w="results" class="${cur === 'results' ? 'on' : ''}">All results</button>` +
+    const tabs = `${w2.length ? '<button data-w="">Season 2</button>' : ''}<button data-w="results" class="${cur === 'results' ? 'on' : ''}">All results</button>` +
       weeks.map((w) => `<button data-w="${w}" class="${w === cur ? 'on' : ''}">MD ${w}</button>`).join('');
     let list;
     if (cur === 'results') list = league.filter((f) => f.played).sort((a, b) => b.week - a.week || (b.time || 0) - (a.time || 0));
@@ -115,12 +136,12 @@ const pages = {
   },
 
   clubs() {
-    const order = D.table.map((r) => r.id);
-    return pageHead('The league', 'The <em>Clubs</em>', `${Object.keys(D.clubs).length} clubs competing in Season 1.`) +
+    const order = D.divisions ? Object.values(D.divisions).flat().map((r) => r.id) : D.table.map((r) => r.id);
+    return pageHead('The league', 'The <em>Clubs</em>', `${Object.keys(D.clubs).length} clubs competing in Season ${D.divisions ? 2 : 1}.`) +
       `<div class="wrap" style="padding-bottom:60px"><div class="clubs">${order.map((id) => {
         const c = club(id), pos = order.indexOf(id) + 1;
         return `<a class="card club-card rv" href="#/club/${id}">${crest(id)}<h4>${esc(c.name)}</h4>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><span class="chip gold">#${pos}</span><span class="chip">${c.players} players</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><span class="chip gold">${D.divisions ? 'Division ' + divOf(id) : '#' + pos}</span><span class="chip">${c.players} players</span></div>
         <span class="muted small">${c.managers.length ? 'Manager: ' + esc(c.managers.join(', ')) : 'Manager wanted'}</span></a>`;
       }).join('')}</div></div>`;
   },
@@ -131,10 +152,11 @@ const pages = {
     const games = league.filter((f) => f.home === id || f.away === id).sort((a, b) => a.week - b.week);
     return `<section><div class="wrap">
       <a href="#/clubs" class="muted small">‹ All clubs</a>
-      <div class="club-hero rv" style="margin-top:20px">${crest(id, 'xl')}<div><span class="eyebrow">#${pos} in the league</span><h1>${esc(c.name)}</h1>
+      <div class="club-hero rv" style="margin-top:20px">${crest(id, 'xl')}<div><span class="eyebrow">${D.divisions && divOf(id) ? `Division ${divOf(id)} · Season 2` : `#${pos} in the league`}</span><h1>${esc(c.name)}</h1>
       <p class="muted">${c.managers.length ? 'Manager: ' + esc(c.managers.join(', ')) : 'No manager yet'} · ${c.players} registered players</p></div></div>
       <div class="kv rv"><div><b>${r.pts}</b><span>Points</span></div><div><b>${r.w}-${r.d}-${r.l}</b><span>W-D-L</span></div><div><b>${r.gf}</b><span>Goals for</span></div><div><b>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</b><span>Goal diff</span></div></div>
-      <h2 class="bebas" style="font-size:2.2rem;margin:40px 0 14px">Matches</h2>
+      ${(D.fixtures2 || []).some((f) => f.home === id || f.away === id) ? `<h2 class="bebas" style="font-size:2.2rem;margin:40px 0 14px">Season 2 fixtures</h2><div class="matches">${D.fixtures2.filter((f) => f.home === id || f.away === id).sort((a, b) => a.week - b.week).map((f) => matchRow(f, true)).join('')}</div>` : ''}
+      <h2 class="bebas" style="font-size:2.2rem;margin:40px 0 14px">${D.champion ? 'Season 1 matches' : 'Matches'}</h2>${games.length ? '' : '<p class="muted">No Season 1 games.</p>'}
       <div class="matches">${games.map((f) => matchRow(f, true)).join('')}</div>
     </div></section>`;
   },
@@ -208,7 +230,7 @@ function route() {
   $('#links').classList.remove('open');
   window.scrollTo(0, 0);
   const tabs = $('#tabs');
-  if (tabs) { tabs.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); tabs.onclick = (e) => { const w = e.target.dataset.w; if (w) location.hash = `#/fixtures/${w}`; }; }
+  if (tabs) { tabs.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); tabs.onclick = (e) => { const w = e.target.dataset.w; if (w !== undefined) location.hash = w ? `#/fixtures/${w}` : '#/fixtures'; }; }
   reveal(); counters(); countdown();
 }
 window.addEventListener('hashchange', route);
