@@ -260,3 +260,4 @@ td.club a .crest,.board-row .crest,.match .crest,.tie .crest{width:26px;height:2
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:36px}}
 @media(max-width:960px){.nav nav a{padding:16px 24px;font-size:.9rem;border-bottom:1px solid var(--line)}.nav nav a.active{box-shadow:inset 3px 0 var(--gold)}}
 @media(max-width:600px){main section h2{font-size:min(1.9rem,8.4vw);overflow-wrap:anywhere}.decider h2{font-size:min(2.6rem,10.5vw)}}
+@media(max-width:600px){main .trophy h2{font-size:min(1.9rem,8.4vw)}}
