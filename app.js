@@ -54,7 +54,7 @@ const pageHead = (eyebrow, title, sub = '') => `<div class="ph"><div class="wrap
 /* ---------- pages ---------- */
 const pages = {
   home() {
-    const upcoming = league.filter((f) => !f.played && f.time && f.time > now - 2 * 3600).sort((a, b) => a.time - b.time);
+    const upcoming = [...league, ...(D.fixtures2 || [])].filter((f) => !f.played && f.time && f.time > now - 2 * 3600).sort((a, b) => a.time - b.time);
     const next = upcoming[0];
     const recent = league.filter((f) => f.played && !f.forfeit).sort((a, b) => b.week - a.week).slice(0, 5);
     const crestIds = Object.keys(D.clubs).filter((id) => D.clubs[id].crest);
@@ -62,7 +62,7 @@ const pages = {
     return `
     <section class="hero"><div class="wrap hero-grid">
       <div class="hero-in">
-        <span class="eyebrow">Season 1 · 2026</span>
+        <span class="eyebrow">Season 2 · 2026</span>
         <h1>Ragdoll<br><em>Champions</em><br>League</h1>
         <p>The competitive Ragdoll football league on Roblox. Real clubs, real matchdays, real rivalries.</p>
         <div class="ctas"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the Discord</a><a class="btn" href="#/table">Standings</a></div>
@@ -88,7 +88,7 @@ const pages = {
         <div><div class="muted small">Matchday ${next.week}</div><div class="bebas" style="font-size:2rem">VS</div><div class="muted small">${fmtDate(next.time)} · ${fmtTime(next.time)}</div></div>
         <a class="side" href="#/club/${next.away}">${crest(next.away, 'lg')}${esc(club(next.away).name)}</a></div>
         <div class="countdown" data-t="${next.time}" style="margin-top:18px"></div></div>`
-        : `<div class="card rv"><h3>Next match</h3><p class="muted">${D.champion ? 'Season 1 is finished. Season 2 start date coming soon.' : 'No upcoming matches yet. Watch the Discord for the next matchday.'}</p></div>`}
+        : `<div class="card rv"><h3>Next match</h3><p class="muted">${D.champion ? 'Season 2 fixtures are on the Fixtures page.' : 'No upcoming matches yet. Watch the Discord for the next matchday.'}</p></div>`}
       <div class="card rv"><h3>${D.champion ? 'Season 1 final table' : 'Top of the table'} <a href="#/table/season1">Full table ›</a></h3>${tableHTML(D.table.slice(0, 5), true)}</div>
     </div></section>
     <section style="padding-top:0"><div class="wrap grid g2">
