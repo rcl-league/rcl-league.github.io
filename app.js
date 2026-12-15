@@ -63,9 +63,9 @@ const pages = {
         <h1>Ragdoll<br><em>Champions</em><br>League</h1>
         <p>The competitive Ragdoll football league on Roblox. Real clubs, real matchdays, real rivalries.</p>
         <div class="ctas"><a class="btn gold" href="${D.invite}" target="_blank" rel="noopener">Join the Discord</a><a class="btn" href="#/table">Standings</a></div>
-        <div class="notice"><b>Final day:</b> the season ends on Matchday ${D.finalMatchday}. Every club must play its remaining games.</div>
+        <div class="notice">${D.champion ? `<b>Season over:</b> ${esc(club(D.champion).name)} are the Season 1 champions.` : `<b>Final day:</b> the season ends on Matchday ${D.finalMatchday}. Every club must play its remaining games.`}</div>
       </div>
-      <div class="board"><div class="board-h"><span>Title race</span><span>Pts</span></div>
+      <div class="board"><div class="board-h"><span>${D.champion ? 'Final table' : 'Title race'}</span><span>Pts</span></div>
         ${D.table.slice(0, 4).map((r, i) => `<a class="board-row" href="#/club/${r.id}"><span class="n">${i + 1}</span><span style="display:flex;gap:10px;align-items:center">${crest(r.id)}${esc(club(r.id).name)}</span><span class="p">${r.p} P</span><span class="pts">${r.pts}</span></a>`).join('')}
         ${next ? `<div class="board-foot">Next: <b>${esc(club(next.home).name)} v ${esc(club(next.away).name)}</b> · ${fmtDate(next.time)} ${fmtTime(next.time)}</div>` : ''}
       </div>
@@ -84,7 +84,7 @@ const pages = {
         <div><div class="muted small">Matchday ${next.week}</div><div class="bebas" style="font-size:2rem">VS</div><div class="muted small">${fmtDate(next.time)} · ${fmtTime(next.time)}</div></div>
         <a class="side" href="#/club/${next.away}">${crest(next.away, 'lg')}${esc(club(next.away).name)}</a></div>
         <div class="countdown" data-t="${next.time}" style="margin-top:18px"></div></div>`
-        : `<div class="card rv"><h3>Next match</h3><p class="muted">No upcoming matches yet. Watch the Discord for the next matchday.</p></div>`}
+        : `<div class="card rv"><h3>Next match</h3><p class="muted">${D.champion ? 'Season 1 is finished. Next season starts with 3 divisions.' : 'No upcoming matches yet. Watch the Discord for the next matchday.'}</p></div>`}
       <div class="card rv"><h3>Top of the table <a href="#/table">Full table ›</a></h3>${tableHTML(D.table.slice(0, 5), true)}</div>
     </div></section>
     <section style="padding-top:0"><div class="wrap grid g2">
@@ -229,6 +229,12 @@ function counters() {
   });
 }
 function decider() {
+  if (D.champion) {
+    const r = D.table.find((x) => x.id === D.champion);
+    return `<section class="decider rv"><div class="wrap" style="text-align:center"><span class="eyebrow">Season 1 · 2026</span><h2>League <em>Champions</em></h2>
+      <a href="#/club/${r.id}" style="display:inline-grid;justify-items:center;gap:12px;margin:22px 0 10px">${crest(r.id, 'xl')}<b class="bebas" style="font-size:2.4rem">${esc(club(r.id).name)}</b></a>
+      <p class="muted">${r.pts} points · ${r.w} wins from ${r.p} games · Division 1 next season</p></div></section>`;
+  }
   const [a1, b1] = D.table, fin = D.finalMatchday;
   const f = a1 && b1 && league.find((x) => x.week === fin && !x.played && [x.home, x.away].includes(a1.id) && [x.home, x.away].includes(b1.id));
   if (!f) return '';
