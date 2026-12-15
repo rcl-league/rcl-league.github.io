@@ -259,3 +259,4 @@ td.club a .crest,.board-row .crest,.match .crest,.tie .crest{width:26px;height:2
 @media(max-width:600px){.board-row{grid-template-columns:20px 1fr auto 36px;gap:8px;padding:10px 12px}.countdown div{min-width:0;flex:1;padding:8px 6px}.dside{padding:16px}.dside b{font-size:1.25rem}.dside .crest{width:56px;height:56px}.stat{padding:20px 16px}.stat b{font-size:2rem}.ph h1,.decider h2{font-size:clamp(2.2rem,11vw,5rem)}.club-hero h1{font-size:clamp(2rem,10vw,4rem)}}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:36px}}
 @media(max-width:960px){.nav nav a{padding:16px 24px;font-size:.9rem;border-bottom:1px solid var(--line)}.nav nav a.active{box-shadow:inset 3px 0 var(--gold)}}
+@media(max-width:600px){main section h2{font-size:min(1.9rem,8.4vw);overflow-wrap:anywhere}.decider h2{font-size:min(2.6rem,10.5vw)}}
