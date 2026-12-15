@@ -197,7 +197,7 @@ const pages = {
   },
 };
 const idByName = (n) => Object.keys(D.clubs).find((id) => D.clubs[id].name === n);
-const LIV = idByName('Liverpool'), CHE = idByName('Chelsea'), VIL = idByName('Aston Villa'), PSG = idByName('Paris Saint Germain');
+const LIV = idByName('Liverpool'), CHE = idByName('Chelsea'), VIL = idByName('Aston Villa'), PSG = '1573864275183673439';
 
 /* ---------- router ---------- */
 function route() {
@@ -235,7 +235,7 @@ function decider() {
   const pts = (id) => D.table.find((r) => r.id === id);
   const side = (id) => { const r = pts(id); return `<a class="dside" href="#/club/${id}">${crest(id, 'xl')}<div><b>${esc(club(id).name)}</b><span>${D.table.indexOf(r) + 1 === 1 ? '1st' : '2nd'} · ${r.pts} pts</span></div></a>`; };
   return `<section class="decider rv"><div class="wrap"><span class="eyebrow">Matchday ${fin} · Final day</span><h2>Title <em>Decider</em></h2>
-    <p class="muted">1st vs 2nd on the last day of the season. Winner takes the league.</p>
+    <p class="muted">1st vs 2nd on the last day of the season.</p>
     <div class="dgrid">${side(f.home)}<div class="dmid"><div class="bebas dvs">VS</div><div class="muted small">${fmtDate(f.time)} · ${fmtTime(f.time)}</div></div>${side(f.away)}</div>
     <div class="countdown" data-t="${f.time}"></div></div></section>`;
 }
